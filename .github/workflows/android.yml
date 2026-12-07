@@ -1,0 +1,53 @@
+name: CI
+on: { push: { branches: [main] }, pull_request: {}, workflow_dispatch: {} }
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.10.2" }
+      - name: Unit tests (crypto round-trips, delivery/recovery logic)
+        run: gradle :core:crypto:testDebugUnitTest :core:data:testDebugUnitTest --stacktrace 2>&1 | tee unit-tests.log
+      - name: Build debug APK
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SYNTHETIC_EMAIL_DOMAIN: ${{ secrets.SYNTHETIC_EMAIL_DOMAIN }}
+          CREATOR_CONTACT_URL: ${{ secrets.CREATOR_CONTACT_URL }}
+        run: gradle :app:assembleDebug --stacktrace 2>&1 | tee build.log
+      - name: Android lint
+        run: gradle :app:lintDebug --continue 2>&1 | tee lint.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-results
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            **/build/reports/tests/**
+            **/build/test-results/**
+            app/build/reports/lint-results-debug.html
+            *.log
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: Start local Supabase (applies auth/storage/realtime schemas)
+        run: supabase start -x studio,imgproxy,inbucket,edge-runtime 2>&1 | tail -n 20
+      - name: Apply ALL migrations from scratch
+        run: supabase db reset 2>&1 | tee migrations.log
+      - name: Database security tests (pgTAP)
+        run: supabase test db 2>&1 | tee pgtap.log
+      - name: Type-check Edge Functions
+        run: for f in register push-notify cleanup-storage; do deno check supabase/functions/$f/index.ts; done 2>&1 | tee deno.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: backend-results, path: "*.log" }

@@ -1,0 +1,18 @@
+project_id = "lockchat"
+
+[auth]
+enable_signup = false            # accounts are created ONLY by the `register` edge function after invite validation
+enable_anonymous_sign_ins = false
+jwt_expiry = 900                 # 15-minute access tokens (bans also kill sessions + block refresh)
+enable_refresh_token_rotation = true
+
+[auth.email]
+enable_confirmations = false     # synthetic emails; admin API marks them confirmed
+double_confirm_changes = false
+
+[functions.register]
+verify_jwt = true                # app sends the anon key
+[functions.push-notify]
+verify_jwt = false               # called by pg_net with x-webhook-secret
+[functions.cleanup-storage]
+verify_jwt = false
