@@ -28,7 +28,7 @@ class MessageStore(private val kv: SecureKv) {
     private val _version = MutableStateFlow(0)
     /** Increments after every change; the UI re-reads on change. */
     val version: StateFlow<Int> = _version
-    private fun bump() { _version.value++ }
+    private fun bump() { _version.update { it + 1 } }
 
     private fun msgKey(peer: String, ts: Long, cid: String) = "$peer|${ts.toString().padStart(15, '0')}|$cid"
     private fun midKey(peer: String, cid: String) = "$peer|$cid"
