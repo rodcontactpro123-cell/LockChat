@@ -33,7 +33,7 @@ class SecureMessenger(private val client: SupabaseClient, crypto: CryptoEngine, 
     suspend fun resolvePeers(ids: List<String>) = core.resolvePeers(ids)
 
     /** Runs until cancelled. [externalTriggers] = network regained / app foregrounded / push wake-up. */
-    suspend fun run(externalTriggers: Flow<Unit>) = coroutineScope {
+    suspend fun run(externalTriggers: Flow<Unit>): Unit = coroutineScope {
         val kick = Channel<Unit>(Channel.CONFLATED)
         launch { for (k in kick) runCatching { core.syncAll() } }
         launch { externalTriggers.collect { kick.trySend(Unit) } }
