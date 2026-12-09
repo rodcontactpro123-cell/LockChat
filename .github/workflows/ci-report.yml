@@ -1,0 +1,46 @@
+name: CI report
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  actions: read
+  issues: write
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post CI result as an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          URL="https://github.com/$REPO/actions/runs/$RUN_ID"
+          {
+            echo "Run: $URL"
+            echo "Commit: $SHA"
+            echo "Conclusion: **$CONCLUSION**"
+            echo
+            echo "## Jobs"
+            gh api "repos/$REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | "- \(.name): \(.conclusion) " + ([.steps[] | select(.conclusion=="failure") | "failed step: " + .name] | join(", "))'
+            if [ "$CONCLUSION" != "success" ]; then
+              gh run view "$RUN_ID" --repo "$REPO" --log-failed > /tmp/failed.log 2>/dev/null || true
+              echo; echo "## Error lines"; echo '```'
+              grep -nE "(^|[[:space:]])e: |error:|FAILED|What went wrong|Could not (find|resolve)|Execution failed" /tmp/failed.log | head -60 || true
+              echo '```'; echo; echo "## Tail of failed log"; echo '```'
+              tail -n 60 /tmp/failed.log || true
+              echo '```'
+            else
+              echo; echo "APK: open the run link above, then Artifacts, then android-results."
+            fi
+          } > /tmp/body.md
+          head -c 60000 /tmp/body.md > /tmp/body_trunc.md
+          gh issue create --repo "$REPO" --title "CI #$RUN_NUMBER: $CONCLUSION" --body-file /tmp/body_trunc.md
