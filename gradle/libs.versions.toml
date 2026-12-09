@@ -2,10 +2,10 @@
 [versions]
 agp = "8.7.3"                 # VERIFY
 kotlin = "2.4.0"             # VERIFY
-coroutines = "1.9.0"
-serialization = "1.7.3"
+coroutines = "1.11.0"
+serialization = "1.11.0"
 supabase = "3.9.0"            # latest stable 3.x per supabase-kt release notes (io.github.jan-tennert.supabase group)
-ktor = "3.3.1"                # VERIFY: keep equal to the Ktor version supabase 3.9.0 depends on
+ktor = "3.6.0"                # VERIFY: keep equal to the Ktor version supabase 3.9.0 depends on
 libsignal = "0.86.5"          # org.signal:libsignal-android, AGPLv3 (see docs/ARCHITECTURE.md)
 composeBom = "2024.12.01"
 activityCompose = "1.9.3"
