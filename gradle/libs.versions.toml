@@ -1,7 +1,7 @@
 # Versions marked VERIFY were not resolvable from the authoring sandbox (no network). CI will tell you if one is wrong.
 [versions]
 agp = "8.7.3"                 # VERIFY
-kotlin = "2.0.21"             # VERIFY
+kotlin = "2.4.0"             # VERIFY
 coroutines = "1.9.0"
 serialization = "1.7.3"
 supabase = "3.9.0"            # latest stable 3.x per supabase-kt release notes (io.github.jan-tennert.supabase group)
